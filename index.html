@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gök Arşivi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  sakin, gece; bir gözlemevinin fotoğraf plakası arşivi
+   IDEA   her gün bir plaka: tarih damgalı, numaralı, siyah zemin üzerinde
+   PICTURE günün fotoğrafı ekranı kaplar, başlık sol altta sessiz köşede
+   COLOUR derin uzay siyahı, yıldız beyazı, gümüş gri; vurgu: H-alfa kırmızısı
+   TYPE   Instrument Serif başlıklar + Inter metin
+   LAYOUT masaüstü: tam genişlik görsel, altında 3–4 sütun plaka ızgarası; telefon: tek/iki sütun */
+
+:root {
+  color-scheme: dark;
+  --bg: #06070b;
+  --panel: #0f1118;
+  --line: #222633;
+  --ink: #ece9e2;
+  --muted: #9a9cab;
+  --accent: #e5484d;
+  --serif: "Instrument Serif", "Times New Roman", Georgia, serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+button, input { font: inherit; }
+
+/* Yıldız alanı arka planı (JS ile üretilir) */
+#stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .9; }
+
+/* ---------- Üst bar ---------- */
+.top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px max(4vw, 16px); background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.brand { font-family: var(--serif); font-size: 28px; line-height: 1; margin-right: auto; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.brand svg { width: 26px; height: 26px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; transition: border-color .2s, background .2s; }
+.btn:hover { border-color: #3a4050; }
+.btn:focus-visible, input:focus-visible, .plate:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.btn.icon { width: 44px; padding: 0; justify-content: center; }
+.btn svg { width: 18px; height: 18px; }
+input[type=date], input[type=text] { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 16px; }
+input[type=date]::-webkit-calendar-picker-indicator { filter: invert(.85); cursor: pointer; }
+
+/* ---------- Günün fotoğrafı ---------- */
+.hero { position: relative; height: min(78svh, 760px); min-height: 420px; overflow: hidden; background: #000; }
+.hero img, .hero .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(6,7,11,.55) 70%, var(--bg) 100%), linear-gradient(90deg, rgba(6,7,11,.6), transparent 60%); }
+.hero-text { position: absolute; z-index: 2; left: max(4vw, 16px); right: max(4vw, 16px); bottom: clamp(24px, 5vw, 56px); max-width: 720px; }
+.stamp { display: inline-flex; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+.stamp b { color: var(--ink); font-weight: 500; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.hero h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 6vw, 72px); line-height: 1.02; letter-spacing: -.01em; margin: 0 0 12px; text-wrap: balance; }
+.hero p { margin: 0 0 18px; color: #c9c7c0; max-width: 62ch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hero .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.credit { font-size: 13px; color: var(--muted); }
+
+/* ---------- Galeri ---------- */
+.band { padding: clamp(28px, 4vw, 56px) max(4vw, 16px); max-width: 1320px; margin: 0 auto; }
+.section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 20px; margin-bottom: 24px; }
+.section-head h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4vw, 46px); line-height: 1.05; margin: 0; }
+.section-head p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 22px; }
+.plate { all: unset; cursor: pointer; display: block; border-radius: 6px; }
+.plate .frame { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+.plate img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.02); transition: opacity .6s, transform .8s; }
+.plate img.on { opacity: 1; transform: none; }
+.plate:hover img.on { transform: scale(1.04); }
+.plate .badge { position: absolute; top: 10px; left: 10px; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: rgba(6,7,11,.75); border: 1px solid var(--line); }
+.plate .meta { padding: 10px 2px 0; }
+.plate .t { font-family: var(--serif); font-size: 22px; line-height: 1.15; display: block; }
+.plate .d { font-size: 13px; color: var(--muted); }
+.ph { display: grid; place-items: center; color: var(--muted); font-size: 14px; text-align: center; padding: 16px; background: radial-gradient(circle at 30% 30%, #1a1d2a, var(--panel)); }
+.skeleton .frame { background: linear-gradient(100deg, var(--panel) 30%, #171a24 50%, var(--panel) 70%); background-size: 300% 100%; animation: sh 1.4s linear infinite; }
+.skeleton .meta span { display: block; height: 14px; width: 70%; margin-top: 8px; border-radius: 4px; background: var(--panel); }
+@keyframes sh { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.more { display: flex; justify-content: center; margin-top: 32px; }
+
+.notice { border: 1px solid var(--line); background: var(--panel); border-left: 3px solid var(--accent); border-radius: 6px; padding: 16px 18px; margin: 0 0 24px; }
+.notice strong { display: block; margin-bottom: 4px; }
+.notice[hidden] { display: none; }
+
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; padding: 28px max(4vw, 16px) 40px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; max-width: 1320px; margin: 0 auto; }
+
+/* ---------- Büyük görünüm ---------- */
+.lb { position: fixed; inset: 0; z-index: 50; background: #030407; display: none; grid-template-columns: minmax(0, 1fr) 380px; }
+.lb.open { display: grid; animation: fade .25s; }
+@keyframes fade { from { opacity: 0; } }
+.lb-media { position: relative; display: grid; place-items: center; padding: 56px 64px; min-height: 0; }
+.lb-media img, .lb-media video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lb-media iframe { width: 100%; aspect-ratio: 16/9; max-height: 100%; border: 0; }
+.lb-side { background: var(--panel); border-left: 1px solid var(--line); padding: 64px 28px 28px; overflow-y: auto; }
+.lb-side h3 { font-family: var(--serif); font-weight: 400; font-size: 38px; line-height: 1.05; margin: 8px 0 14px; text-wrap: balance; }
+.lb-side p { color: #cfcdc6; font-size: 16px; }
+.lb-side .lang { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+.lb-side .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.lb .close { position: absolute; top: 12px; right: 12px; z-index: 3; }
+.lb .nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; }
+.lb .prev { left: 10px; }
+.lb .next { right: calc(380px + 10px); }
+
+/* ---------- Ayarlar penceresi ---------- */
+.modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: none; place-items: center; padding: 16px; }
+.modal.open { display: grid; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: min(460px, 100%); }
+.card h3 { font-family: var(--serif); font-weight: 400; font-size: 32px; margin: 0 0 8px; }
+.card p { color: var(--muted); font-size: 15px; margin: 0 0 14px; }
+.card input { width: 100%; border-radius: 8px; }
+.card .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+label { display: block; font-size: 14px; margin-bottom: 6px; }
+
+@media (max-width: 900px) {
+  .lb { grid-template-columns: 1fr; grid-template-rows: minmax(0, 55%) minmax(0, 45%); }
+  .lb-media { padding: 52px 12px 12px; }
+  .lb-side { border-left: 0; border-top: 1px solid var(--line); padding: 20px 18px; }
+  .lb-side h3 { font-size: 30px; }
+  .lb .nav { top: auto; bottom: calc(45% + 12px); transform: none; }
+  .lb .next { right: 10px; }
+}
+@media (max-width: 600px) {
+  .brand { font-size: 24px; }
+  .top { gap: 8px; }
+  .controls { width: 100%; }
+  .controls input[type=date] { flex: 1; }
+  .hero { min-height: 480px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .plate .t { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg id="stars" aria-hidden="true"></svg>
+
+<header class="top">
+  <a class="brand" href="#" id="home">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="16" cy="16" r="6"/><ellipse cx="16" cy="16" rx="14" ry="5" transform="rotate(-20 16 16)"/><circle cx="27" cy="7" r="1.5" fill="#e5484d" stroke="none"/></svg>
+    Gök Arşivi
+  </a>
+  <div class="controls">
+    <input type="date" id="date" aria-label="Bir tarih seç" min="1995-06-16">
+    <button class="btn" id="random">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      Rastgele keşfet
+    </button>
+  </div>
+</header>
+
+<section class="hero" id="hero" aria-live="polite">
+  <div class="ph">Günün fotoğrafı yükleniyor…</div>
+</section>
+
+<main class="band">
+  <div class="notice" id="notice" hidden></div>
+  <div class="section-head">
+    <div>
+      <h2 id="gal-title">Son günlerin fotoğrafları</h2>
+      <p id="gal-sub">NASA'nın her gün seçtiği astronomi fotoğrafları, en yeniden eskiye.</p>
+    </div>
+    <button class="btn" id="back" hidden>Son günlere dön</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="more"><button class="btn primary" id="more">Daha eski günleri yükle</button></div>
+</main>
+
+<footer>
+  <span>Görseller ve açıklamalar: NASA <a href="https://science.nasa.gov/apod/" target="_blank" rel="noopener">Astronomy Picture of the Day</a> (APOD Basic JSON API).</span>
+  <span>Telif bilgisi olan görseller sahiplerine aittir.</span>
+</footer>
+
+<!-- Büyük görünüm -->
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+  <button class="btn icon close" id="lb-close" aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="lb-media" id="lb-media"></div>
+  <button class="btn icon nav prev" id="lb-prev" aria-label="Önceki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+  <button class="btn icon nav next" id="lb-next" aria-label="Sonraki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+  <aside class="lb-side">
+    <div class="stamp"><span class="dot"></span><b id="lb-date"></b></div>
+    <h3 id="lb-title"></h3>
+    <p class="lang">NASA açıklaması (İngilizce)</p>
+    <p id="lb-text"></p>
+    <p class="credit" id="lb-credit"></p>
+    <div class="row" id="lb-links"></div>
+  </aside>
+</div>
+
+<script>
+{
+  // NASA, APOD'u Eylül 2026'da science.nasa.gov'a taşıdı. Eski api.nasa.gov/planetary/apod
+  // her tarih için NASA logosu döndürüyor; bu yüzden yeni "APOD Basic" uç noktası kullanılıyor.
+  // Anahtar gerektirmez. Tarihler YYMMDD biçimindedir.
+  const API = "https://science.nasa.gov/wp-json/wp/v2/apod-basic";
+  const FIELDS = "date,title,media_type,explanation,copyright,credit,url,hdurl,permalink,alt,basic_html_url";
+  const PAGE = 12;                 // bir seferde yüklenen gün sayısı
+  const FIRST_DAY = "1995-06-16";
+  const RANDOM_FROM = "2016-01-01"; // eski kayıtlarda çoğu zaman gerçek görsel yok
+  const $ = id => document.getElementById(id);
+
+  /* ---------- Yardımcılar ---------- */
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  // Eski sürümün önbelleğe aldığı logo yanıtlarını ve anahtarı temizle
+  try { Object.keys(localStorage).filter(k => k.startsWith("apod:") || k === "apod-key").forEach(k => localStorage.removeItem(k)); } catch {}
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const toDate = s => new Date(s + "T00:00:00Z");
+  const iso = d => d.toISOString().slice(0, 10);
+  const addDays = (s, n) => { const d = toDate(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+  const yymmdd = s => s.slice(2).replaceAll("-", "");
+  const trDate = s => toDate(s).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long", timeZone: "UTC" });
+  const shortDate = s => toDate(s).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const todayIso = () => iso(new Date());
+
+  // API metinleri HTML içerir; güvenli biçimde düz metne çevir (DOMParser betik çalıştırmaz)
+  const plain = html => {
+    const doc = new DOMParser().parseFromString(String(html ?? ""), "text/html");
+    doc.querySelectorAll("script, style").forEach(n => n.remove());
+    const t = doc.body.textContent || "";
+    return t.replace(/^\s*Explanation:\s*/i, "").replace(/\s+/g, " ").trim();
+  };
+
+  // NASA'nın görsel sunucusu boyut parametresi alır; küçük resimleri küçük indir
+  function sized(u, w, h) {
+    try {
+      const x = new URL(u);
+      if (x.hostname === "assets.science.nasa.gov" && x.pathname.startsWith("/dynamicimage/")) {
+        x.searchParams.set("w", w); x.searchParams.set("h", h); x.searchParams.set("fit", "clip");
+        return x.href;
+      }
+    } catch {}
+    return u;
+  }
+
+  // Ham kaydı sayfanın kullandığı biçime çevir
+  function normalize(r) {
+    const img = String(r.hdurl || "");
+    const placeholder = !img || /nasa-logo|news-thumbnail/i.test(img);
+    const credit = plain(r.copyright || r.credit);
+    return {
+      date: r.date,
+      title: plain(r.title) || "Başlıksız",
+      text: plain(r.explanation),
+      credit,
+      media: r.media_type === "video" ? "video" : "image",
+      image: placeholder ? null : img,
+      page: r.permalink || r.url || "https://science.nasa.gov/apod/",
+      alt: plain(r.alt),
+      htmlUrl: r.basic_html_url || null
+    };
+  }
+
+  /* ---------- API isteği (önbellekli) ---------- */
+  async function get(path, params, cacheMs) {
+    const q = new URLSearchParams({ _fields: FIELDS, ...params });
+    const url = API + path + "?" + q;
+    const key = "apod2:" + path + "?" + q;
+    if (cacheMs) {
+      const c = store.get(key);
+      if (c && Date.now() - c.t < cacheMs) return c.data;
+    }
+    let res;
+    try { res = await fetch(url); }
+    catch { throw new Error("NASA sunucusuna bağlanılamadı. İnternet bağlantını kontrol et."); }
+    if (res.status === 404) throw new Error("Bu tarih için NASA arşivinde kayıt bulunamadı.");
+    if (!res.ok) throw new Error("NASA sunucusu şu an yanıt vermiyor (" + res.status + "). Biraz sonra tekrar dene.");
+    const data = await res.json().catch(() => null);
+    if (!data) throw new Error("NASA'dan beklenmeyen bir yanıt geldi.");
+    if (cacheMs) store.set(key, { t: Date.now(), data });
+    return data;
+  }
+  const getRange = (from, to) =>
+    get("", { date_from: yymmdd(from), date_to: yymmdd(to), per_page: 31 }, 3 * 3600e3)
+      .then(list => (Array.isArray(list) ? list : []).map(normalize).sort((a, b) => b.date.localeCompare(a.date)));
+  const getDay = d => get("/" + yymmdd(d), {}, 30 * 24 * 3600e3).then(r => normalize(Array.isArray(r) ? r[0] : r));
+
+  /* ---------- Durum ---------- */
+  let items = [];
+  let oldest = null;       // istenen en eski tarih
+  let latest = todayIso();
+  let mode = "recent";
+  let lbList = [], lbIndex = 0;
+
+  function notice(msg, title = "Bir sorun oluştu") {
+    const n = $("notice");
+    if (!msg) { n.hidden = true; return; }
+    n.innerHTML = "<strong>" + esc(title) + "</strong>" + esc(msg);
+    n.hidden = false;
+  }
+  const noImageText = it => it.media === "video" ? "Bu günün içeriği bir video" : "Bu gün için görsel bulunamadı";
+
+  /* ---------- Günün fotoğrafı ---------- */
+  function renderHero(it) {
+    $("hero").innerHTML =
+      (it.image ? `<img src="${esc(sized(it.image, 2400, 1600))}" alt="${esc(it.alt || it.title)}">` : `<div class="ph">${esc(noImageText(it))}</div>`) +
+      `<div class="hero-text">
+        <div class="stamp"><span class="dot"></span>Günün uzay fotoğrafı · <b>${esc(trDate(it.date))}</b></div>
+        <h1>${esc(it.title)}</h1>
+        <p>${esc(it.text)}</p>
+        <div class="row">
+          <button class="btn primary" id="hero-open">${it.media === "video" ? "Videoyu izle" : "Büyük görünümde aç"}</button>
+          ${it.credit ? `<span class="credit">© ${esc(it.credit)}</span>` : ""}
+        </div>
+      </div>`;
+    $("hero-open").onclick = () => openLb([it], 0);
+  }
+
+  /* ---------- Galeri ---------- */
+  function plateHTML(it, i) {
+    return `<button class="plate" data-i="${i}" aria-label="${esc(it.title)}">
+      <div class="frame">
+        ${it.image ? `<img loading="lazy" src="${esc(sized(it.image, 720, 720))}" alt="">` : `<div class="ph" style="position:absolute;inset:0">${esc(noImageText(it))}</div>`}
+        ${it.media === "video" ? `<span class="badge">▶ Video</span>` : ""}
+      </div>
+      <div class="meta"><span class="t">${esc(it.title)}</span><span class="d">${esc(shortDate(it.date))}</span></div>
+    </button>`;
+  }
+  const skeletons = n => Array.from({ length: n }, () => `<div class="plate skeleton"><div class="frame"></div><div class="meta"><span></span></div></div>`).join("");
+
+  function renderGrid(append) {
+    const grid = $("grid");
+    grid.querySelectorAll(".skeleton").forEach(s => s.remove());
+    const start = append ? grid.querySelectorAll(".plate").length : 0;
+    const html = items.slice(start).map((it, k) => plateHTML(it, start + k)).join("");
+    if (append) grid.insertAdjacentHTML("beforeend", html); else grid.innerHTML = html;
+    grid.querySelectorAll("img:not(.on)").forEach(img => {
+      const show = () => img.classList.add("on");
+      if (img.complete && img.naturalWidth) show();
+      img.addEventListener("load", show, { once: true });
+      img.addEventListener("error", () => {
+        img.replaceWith(Object.assign(document.createElement("div"), { className: "ph", style: "position:absolute;inset:0", textContent: "Görsel yüklenemedi" }));
+      }, { once: true });
+    });
+  }
+  $("grid").addEventListener("click", e => {
+    const p = e.target.closest(".plate[data-i]");
+    if (p) openLb(items, +p.dataset.i);
+  });
+
+  async function loadRecent(endDate, append) {
+    const btn = $("more");
+    btn.disabled = true; btn.textContent = "Yükleniyor…";
+    if (!append) $("grid").innerHTML = "";
+    $("grid").insertAdjacentHTML("beforeend", skeletons(PAGE));
+    try {
+      const from = addDays(endDate, -(PAGE - 1));
+      const list = await getRange(from, endDate);
+      items = append ? items.concat(list) : list;
+      oldest = from;
+      renderGrid(append);
+      notice(null);
+    } catch (err) {
+      $("grid").querySelectorAll(".skeleton").forEach(s => s.remove());
+      notice(err.message);
+    }
+    btn.disabled = false; btn.textContent = "Daha eski günleri yükle";
+    btn.hidden = oldest <= FIRST_DAY;
+  }
+
+  // Yeni API'de "rastgele" seçeneği yok: rastgele tarihler seçip tek tek iste
+  async function loadRandom() {
+    mode = "random";
+    $("gal-title").textContent = "Rastgele bir seçki";
+    $("gal-sub").textContent = "2016'dan bugüne arşivden karışık fotoğraflar.";
+    $("back").hidden = false; $("more").hidden = true;
+    $("grid").innerHTML = skeletons(PAGE);
+    $("gal-title").scrollIntoView({ behavior: "smooth", block: "start" });
+    const a = toDate(RANDOM_FROM).getTime(), b = toDate(latest).getTime();
+    const dates = new Set();
+    while (dates.size < PAGE + 4) dates.add(iso(new Date(a + Math.floor(Math.random() * ((b - a) / 864e5 + 1)) * 864e5)));
+    const results = await Promise.allSettled([...dates].map(getDay));
+    items = results.filter(r => r.status === "fulfilled" && r.value.image).map(r => r.value).slice(0, PAGE);
+    if (items.length) { renderGrid(false); notice(null); }
+    else { $("grid").innerHTML = ""; notice("Rastgele fotoğraflar alınamadı. Bağlantını kontrol edip tekrar dene."); }
+  }
+
+  function backToRecent() {
+    mode = "recent";
+    $("gal-title").textContent = "Son günlerin fotoğrafları";
+    $("gal-sub").textContent = "NASA'nın her gün seçtiği astronomi fotoğrafları, en yeniden eskiye.";
+    $("back").hidden = true; $("more").hidden = false;
+    loadRecent(latest, false);
+  }
+
+  /* ---------- Büyük görünüm ---------- */
+  function openLb(list, i) {
+    lbList = list; lbIndex = i;
+    showLb();
+    $("lb").classList.add("open");
+    document.body.style.overflow = "hidden";
+    $("lb-close").focus();
+  }
+  function closeLb() {
+    $("lb").classList.remove("open");
+    $("lb-media").innerHTML = "";
+    document.body.style.overflow = "";
+  }
+
+  // Video günlerinde oynatıcı adresini NASA'nın HTML sayfasından bulmayı dene
+  async function findVideo(it) {
+    if (!it.htmlUrl) return null;
+    try {
+      const html = await (await fetch(it.htmlUrl)).text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const f = doc.querySelector("iframe[src]");
+      if (f && /^https:\/\/(www\.)?(youtube(-nocookie)?\.com|player\.vimeo\.com)\//.test(f.src)) return { kind: "iframe", src: f.src };
+      const v = doc.querySelector("video[src], video source[src]");
+      if (v && /^https:\/\//.test(v.getAttribute("src"))) return { kind: "video", src: v.getAttribute("src") };
+    } catch {}
+    return null;
+  }
+
+  function showLb() {
+    const it = lbList[lbIndex];
+    const media = $("lb-media");
+    media.innerHTML = it.image
+      ? `<img src="${esc(sized(it.image, 2400, 2400))}" alt="${esc(it.alt || it.title)}">`
+      : `<div class="ph" style="min-height:240px">${esc(noImageText(it))}.<br>NASA sayfasında açabilirsin.</div>`;
+    if (it.media === "video") {
+      const shown = it;
+      findVideo(it).then(v => {
+        if (!v || lbList[lbIndex] !== shown || !$("lb").classList.contains("open")) return;
+        media.innerHTML = v.kind === "iframe"
+          ? `<iframe src="${esc(v.src)}" title="${esc(it.title)}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>`
+          : `<video src="${esc(v.src)}" controls playsinline></video>`;
+      });
+    }
+    $("lb-date").textContent = trDate(it.date);
+    $("lb-title").textContent = it.title;
+    $("lb-text").textContent = it.text;
+    $("lb-credit").textContent = it.credit ? "© " + it.credit : "Kamu malı (NASA)";
+    const links = [];
+    if (it.media === "video") links.push(`<a class="btn primary" href="${esc(it.page)}" target="_blank" rel="noopener">Videoyu NASA'da izle</a>`);
+    else if (it.image) links.push(`<a class="btn primary" href="${esc(it.image)}" target="_blank" rel="noopener">Yüksek çözünürlük</a>`);
+    links.push(`<a class="btn" href="${esc(it.page)}" target="_blank" rel="noopener">NASA sayfası</a>`);
+    $("lb-links").innerHTML = links.join("");
+    $("lb-prev").hidden = lbIndex <= 0;
+    $("lb-next").hidden = lbIndex >= lbList.length - 1;
+  }
+  const step = d => { const n = lbIndex + d; if (n >= 0 && n < lbList.length) { lbIndex = n; showLb(); } };
+  $("lb-close").onclick = closeLb;
+  $("lb-prev").onclick = () => step(-1);
+  $("lb-next").onclick = () => step(1);
+  $("lb").addEventListener("click", e => { if (e.target.id === "lb-media") closeLb(); });
+
+  /* ---------- Tarih seçici ---------- */
+  $("date").addEventListener("change", async e => {
+    const d = e.target.value;
+    if (!d) return;
+    try { openLb([await getDay(d)], 0); notice(null); }
+    catch (err) { notice(err.message, shortDate(d) + " için fotoğraf alınamadı"); }
+  });
+
+  /* ---------- Klavye ---------- */
+  document.addEventListener("keydown", e => {
+    if (!$("lb").classList.contains("open")) return;
+    if (e.key === "Escape") closeLb();
+    if (e.key === "ArrowLeft") step(-1);
+    if (e.key === "ArrowRight") step(1);
+  });
+
+  $("random").onclick = loadRandom;
+  $("back").onclick = backToRecent;
+  $("more").onclick = () => loadRecent(addDays(oldest, -1), true);
+  $("home").onclick = e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); if (mode === "random") backToRecent(); };
+
+  /* ---------- Yıldız alanı ---------- */
+  {
+    let s = 7;
+    const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+    $("stars").innerHTML = Array.from({ length: 160 }, () =>
+      `<circle cx="${(r() * 100).toFixed(2)}%" cy="${(r() * 100).toFixed(2)}%" r="${(r() * 1.1 + .2).toFixed(2)}" fill="#fff" opacity="${(r() * .6 + .15).toFixed(2)}"/>`).join("");
+  }
+
+  /* ---------- Başlat ---------- */
+  async function start() {
+    $("date").max = todayIso();
+    $("date").min = FIRST_DAY;
+    $("grid").innerHTML = skeletons(PAGE);
+    try {
+      // Son 12 günü tek istekte al; en yenisi "günün fotoğrafı" olur
+      const list = await getRange(addDays(todayIso(), -(PAGE - 1)), todayIso());
+      if (!list.length) throw new Error("NASA arşivinden kayıt gelmedi.");
+      latest = list[0].date;
+      renderHero(list[0]);
+      items = list; oldest = addDays(todayIso(), -(PAGE - 1));
+      renderGrid(false);
+      $("more").hidden = false;
+    } catch (err) {
+      $("hero").innerHTML = `<div class="ph">${esc(err.message)}</div>`;
+      $("grid").innerHTML = "";
+      notice(err.message);
+    }
+  }
+  start();
+}
+</script>
+</body>
+</html>
